@@ -1,18 +1,4 @@
 services:
-  - type: pserv
-    name: smartstick-mysql
-    runtime: docker
-    repo: https://github.com/render-examples/mysql
-    branch: master
-    plan: starter
-    autoDeploy: false
-    disk:
-      name: smartstick-mysql-data
-      mountPath: /var/lib/mysql
-      sizeGB: 10
-    envVars:
-      - fromGroup: smartstick-db
-
   - type: web
     name: smart-walking-stick
     runtime: docker
@@ -22,30 +8,12 @@ services:
     healthCheckPath: /test.html
     envVars:
       - key: DB_HOST
-        fromService:
-          type: pserv
-          name: smartstick-mysql
-          property: host
+        value: sql.freedb.tech
       - key: DB_PORT
         value: "3306"
       - key: DB_NAME
-        value: smart_walking_stick
+        sync: false
       - key: DB_USER
-        value: smartstick
+        sync: false
       - key: DB_PASS
-        fromService:
-          type: pserv
-          name: smartstick-mysql
-          envVarKey: MYSQL_PASSWORD
-
-envVarGroups:
-  - name: smartstick-db
-    envVars:
-      - key: MYSQL_DATABASE
-        value: smart_walking_stick
-      - key: MYSQL_USER
-        value: smartstick
-      - key: MYSQL_PASSWORD
-        generateValue: true
-      - key: MYSQL_ROOT_PASSWORD
-        generateValue: true
+        sync: false

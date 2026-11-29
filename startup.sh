@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
 
-# Wait for Render's private MySQL service, then create/seed tables if needed.
+# Wait for the external MySQL service, then create/seed tables if needed.
 if [ -n "$DB_HOST" ]; then
     DB_PORT="${DB_PORT:-3306}"
     export MYSQL_PWD="${DB_PASS:-}"

@@ -22,46 +22,62 @@ A PHP + MySQL admin dashboard for a smart walking stick IoT school project. It m
 
 `database.php` uses `localhost`, `root`, no password by default. Override with `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` if needed.
 
-## Deploy to Render using GitHub
+## Deploy to Render with GitHub + free external MySQL
 
-Render deploys directly from GitHub, and this repo already has a GitHub remote.
+Render deploys straight from GitHub. This repo already has a GitHub remote.
 
-### Option A — Blueprint (recommended)
+### 1. Create the free MySQL database
 
-1. Commit and push all files to GitHub:
-   ```bash
-   git add .
-   git commit -m "Make app Render-ready"
-   git push origin master
-   ```
-2. In Render Dashboard: **New → Blueprint**.
-3. Select this GitHub repository and branch `master`.
-4. Render creates:
-   - a **private MySQL service** on a persistent disk
-   - a **Docker web service** for the PHP app
-5. Wait for both services to be **Live**.
-6. Open the web service URL. Login with `admin` / `admin123`.
+1. Go to <https://freedb.tech/> and register.
+2. Create a **free MySQL database**.
+3. You will get credentials like:
 
-> The MySQL private service is paid (Starter) and the disk costs extra. The web service can use the free plan, but it sleeps after ~15 minutes of inactivity.
+```text
+Host:     sql.freedb.tech
+Port:     3306
+Database: freedb_yourdbname
+User:     freedb_youruser
+Password: your_password
+```
 
-### Option B — Manual setup
+Free databases are deleted after **30 days**. If you need the demo to stay online longer, upgrade FreeDB to the $5/month persistent plan (host becomes `pro.freedb.tech`).
 
-1. **New → Private Service** from `https://github.com/render-examples/mysql`.
-   - Runtime: Docker
-   - `MYSQL_DATABASE`: `smart_walking_stick`
-   - `MYSQL_USER`: `smartstick`
-   - `MYSQL_PASSWORD`: choose a strong password
-   - `MYSQL_ROOT_PASSWORD`: choose another strong password
-   - Disk mount path: `/var/lib/mysql` (size e.g. 10 GB)
-2. **New → Web Service** from this GitHub repo.
-   - Runtime: Docker
-   - Add environment variables:
-     - `DB_HOST` = hostname of your MySQL private service (e.g. `smartstick-mysql`)
-     - `DB_PORT` = `3306`
-     - `DB_NAME` = `smart_walking_stick`
-     - `DB_USER` = `smartstick`
-     - `DB_PASS` = the `MYSQL_PASSWORD` you chose
-3. Deploy. `startup.sh` waits for MySQL, then runs `init.sql` to create and seed the tables.
+### 2. Push this project to GitHub
+
+```bash
+git push origin master
+```
+
+### 3. Deploy on Render
+
+1. In Render Dashboard: **New → Blueprint**.
+2. Select this GitHub repository and branch `master`.
+3. When prompted, fill in:
+   - `DB_NAME` — your FreeDB database name
+   - `DB_USER` — your FreeDB username
+   - `DB_PASS` — your FreeDB password
+
+   `DB_HOST` and `DB_PORT` are already set to `sql.freedb.tech` and `3306`.
+4. Click **Apply**.
+5. Render builds the Docker image. On startup, `startup.sh` waits for MySQL and runs `init.sql`, which creates the tables and demo data.
+6. Open the web service URL and log in with:
+
+```text
+admin / admin123
+```
+
+### Manual Render setup (instead of Blueprint)
+
+**New → Web Service** from this GitHub repo:
+
+- Runtime: **Docker**
+- Plan: **Free** (sleeps after ~15 minutes of inactivity)
+- Environment variables:
+  - `DB_HOST` = `sql.freedb.tech`
+  - `DB_PORT` = `3306`
+  - `DB_NAME` = your FreeDB database name
+  - `DB_USER` = your FreeDB username
+  - `DB_PASS` = your FreeDB password
 
 ## Device API
 
