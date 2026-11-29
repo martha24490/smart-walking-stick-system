@@ -28,6 +28,9 @@ try {
     die("Database connection failed. Please check the server logs.");
 }
 
+require_once __DIR__ . "/schema.php";
+ensure_device_schema($pdo);
+
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }

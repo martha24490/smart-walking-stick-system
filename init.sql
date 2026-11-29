@@ -21,6 +21,11 @@ CREATE TABLE IF NOT EXISTS devices (
     status VARCHAR(30) DEFAULT 'Active',
     battery_percent INT DEFAULT 100,
     last_seen DATETIME,
+    api_key VARCHAR(64) NULL,
+    front_cm INT NULL,
+    left_cm INT NULL,
+    right_cm INT NULL,
+    low_battery_alerted TINYINT NOT NULL DEFAULT 0,
     FOREIGN KEY (user_id) REFERENCES users(id)
 );
 

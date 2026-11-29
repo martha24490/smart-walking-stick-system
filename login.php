@@ -66,6 +66,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     </form>
 
+    <p style="text-align:center;margin-top:20px;">
+        No stick yet? <a href="simulator.html" target="_blank">Open the Stick Simulator</a>
+    </p>
+
 </div>
 
 </body>

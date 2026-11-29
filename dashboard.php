@@ -16,7 +16,8 @@ $devices = $pdo->query(
 )->fetchColumn();
 
 $active = $pdo->query(
-    "SELECT COUNT(*) FROM devices WHERE status='Active'"
+    "SELECT COUNT(*) FROM devices
+     WHERE last_seen >= NOW() - INTERVAL " . DEVICE_ONLINE_SECONDS . " SECOND"
 )->fetchColumn();
 
 $alerts = $pdo->query(
@@ -55,13 +56,13 @@ $alerts = $pdo->query(
         </div>
 
         <div class="card">
-            <h3>Active Devices</h3>
-            <h1><?php echo $active; ?></h1>
+            <h3>Online Now</h3>
+            <h1 data-live="online"><?php echo $active; ?></h1>
         </div>
 
         <div class="card">
             <h3>Pending Alerts</h3>
-            <h1><?php echo $alerts; ?></h1>
+            <h1 data-live="pending"><?php echo $alerts; ?></h1>
         </div>
 
     </div>

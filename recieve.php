@@ -4,15 +4,8 @@ include "database.php";
 
 header("Content-Type: application/json");
 
-$expectedToken = getenv("DEVICE_API_TOKEN");
-if ($expectedToken && ($_SERVER["HTTP_X_DEVICE_TOKEN"] ?? "") !== $expectedToken) {
-    http_response_code(401);
-    echo json_encode([
-        "success" => false,
-        "message" => "Unauthorized"
-    ]);
-    exit;
-}
+// Older single-alert endpoint. New sticks should use device_api.php.
+// Like device_api.php, it requires the device's own key.
 
 $data = json_decode(file_get_contents("php://input"), true);
 
@@ -37,17 +30,20 @@ if ($device_code === "" || $alert_type === "") {
 }
 
 $stmt = $pdo->prepare(
-    "SELECT id FROM devices WHERE device_code = ?"
+    "SELECT id, api_key FROM devices WHERE device_code = ?"
 );
 
 $stmt->execute([$device_code]);
 
 $device = $stmt->fetch(PDO::FETCH_ASSOC);
 
-if (!$device) {
+$device_key = (string)($data["device_key"] ?? "");
+
+if (!$device || !hash_equals((string)$device["api_key"], $device_key)) {
+    http_response_code(401);
     echo json_encode([
         "success" => false,
-        "message" => "Device not found"
+        "message" => "Unknown device or wrong key"
     ]);
     exit;
 }

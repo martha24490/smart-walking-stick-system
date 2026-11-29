@@ -24,7 +24,7 @@ $alerts = $pdo->query($sql)->fetchAll();
     <link rel="stylesheet" href="assets/css/style.css">
 </head>
 
-<body>
+<body data-page="alerts">
 
 <?php include "nav.php"; ?>
 
