@@ -47,8 +47,10 @@ INSERT INTO admins (username, password)
 VALUES ('admin', 'admin123')
 ON DUPLICATE KEY UPDATE username = username;
 
-INSERT INTO users (full_name, phone, emergency_contact, emergency_relationship, emergency_phone)
-SELECT 'Demo User', '0700000000', 'Demo Contact', 'Family', '0700000001'
+-- Seed rows must only use the original columns: on an existing database this
+-- file runs before schema.php adds newer columns (see ensure_device_schema).
+INSERT INTO users (full_name, phone, emergency_contact)
+SELECT 'Demo User', '0700000000', 'Demo Contact'
 WHERE NOT EXISTS (
     SELECT 1 FROM users WHERE full_name = 'Demo User'
 );
