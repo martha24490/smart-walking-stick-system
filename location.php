@@ -1,9 +1,9 @@
 <?php
 
-include "../database.php";
+include "database.php";
 
 if (!isset($_SESSION["admin_id"])) {
-    header("Location: ../admin/login.php");
+    header("Location: login.php");
     exit;
 }
 
@@ -19,7 +19,7 @@ if (isset($_POST["id"])) {
     $stmt->execute([$id]);
 }
 
-header("Location: index.php");
+header("Location: alerts.php");
 
 exit;
 

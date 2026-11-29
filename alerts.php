@@ -1,9 +1,9 @@
 <?php
 
-include "../database.php";
+include "database.php";
 
 if (!isset($_SESSION["admin_id"])) {
-    header("Location: ../admin/login.php");
+    header("Location: login.php");
     exit;
 }
 
@@ -21,12 +21,12 @@ $alerts = $pdo->query($sql)->fetchAll();
 <html>
 <head>
     <title>Alerts</title>
-    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css">
 </head>
 
 <body>
 
-<?php include "../admin/nav.php"; ?>
+<?php include "nav.php"; ?>
 
 <div class="main">
 

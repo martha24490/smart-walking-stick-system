@@ -1,6 +1,6 @@
 <?php
 
-include "../database.php";
+include "database.php";
 
 if (!isset($_SESSION["admin_id"])) {
     header("Location: login.php");
@@ -18,7 +18,7 @@ if (isset($_POST["register_device"])) {
     $stmt = $pdo->prepare($sql);
     $stmt->execute([$code, $user_id]);
 
-    header("Location: manage_devices.php");
+    header("Location: devices.php");
     exit;
 }
 
@@ -36,7 +36,7 @@ $devices = $pdo->query(
 <html>
 <head>
     <title>Manage Devices</title>
-    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css">
 </head>
 
 <body>

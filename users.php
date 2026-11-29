@@ -1,6 +1,6 @@
 <?php
 
-include "../database.php";
+include "database.php";
 
 if (!isset($_SESSION["admin_id"])) {
     header("Location: login.php");
@@ -21,7 +21,7 @@ if (isset($_POST["add_user"])) {
 
     $stmt->execute([$name, $phone, $contact]);
 
-    header("Location: manage_users.php");
+    header("Location: users.php");
     exit;
 }
 
@@ -35,7 +35,7 @@ $users = $pdo->query(
 <html>
 <head>
     <title>Manage Users</title>
-    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css">
 </head>
 
 <body>

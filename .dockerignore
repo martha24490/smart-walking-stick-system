@@ -1,0 +1,4 @@
+.git
+.gitignore
+*.md
+CREATE DATABASE smart_walking_stick;.sql

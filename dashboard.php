@@ -1,6 +1,6 @@
 <?php
 
-include "../database.php";
+include "database.php";
 
 if (!isset($_SESSION["admin_id"])) {
     header("Location: login.php");
@@ -29,7 +29,7 @@ $alerts = $pdo->query(
 <html>
 <head>
     <title>Dashboard</title>
-    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css">
 </head>
 
 <body>

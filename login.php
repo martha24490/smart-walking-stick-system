@@ -1,5 +1,5 @@
 <?php
- iclude "../database.php";
+include "database.php";
 
 $error = "";
 
@@ -14,7 +14,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     $admin = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    if ($admin && $password === $admin["password"]) {
+    $passwordOk = $admin && (
+        password_verify($password, $admin["password"]) ||
+        $password === $admin["password"]
+    );
+
+    if ($passwordOk) {
 
         $_SESSION["admin_id"] = $admin["id"];
         $_SESSION["username"] = $admin["username"];
@@ -32,7 +37,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 <html>
 <head>
     <title>Smart Walking Stick Login</title>
-    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css">
 </head>
 
 <body>

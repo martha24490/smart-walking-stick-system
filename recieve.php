@@ -1,8 +1,18 @@
 <?php
 
-include "../database.php";
+include "database.php";
 
 header("Content-Type: application/json");
+
+$expectedToken = getenv("DEVICE_API_TOKEN");
+if ($expectedToken && ($_SERVER["HTTP_X_DEVICE_TOKEN"] ?? "") !== $expectedToken) {
+    http_response_code(401);
+    echo json_encode([
+        "success" => false,
+        "message" => "Unauthorized"
+    ]);
+    exit;
+}
 
 $data = json_decode(file_get_contents("php://input"), true);
 
@@ -17,6 +27,14 @@ if (!$data) {
 $device_code = $data["device_code"] ?? "";
 $alert_type = $data["alert_type"] ?? "";
 $message = $data["message"] ?? "";
+
+if ($device_code === "" || $alert_type === "") {
+    echo json_encode([
+        "success" => false,
+        "message" => "device_code and alert_type are required"
+    ]);
+    exit;
+}
 
 $stmt = $pdo->prepare(
     "SELECT id FROM devices WHERE device_code = ?"
