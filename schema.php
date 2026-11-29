@@ -41,6 +41,21 @@ function ensure_device_schema(PDO $pdo) {
             }
         }
 
+        // Emergency contact details for each person using a stick.
+        $userColumns = $pdo->query("SHOW COLUMNS FROM users")
+                           ->fetchAll(PDO::FETCH_COLUMN);
+
+        $wantedUser = [
+            "emergency_phone" => "VARCHAR(20) NULL",
+            "emergency_relationship" => "VARCHAR(50) NULL",
+        ];
+
+        foreach ($wantedUser as $name => $definition) {
+            if (!in_array($name, $userColumns, true)) {
+                $pdo->exec("ALTER TABLE users ADD COLUMN $name $definition");
+            }
+        }
+
         // Give every device a secret key it must send with its data.
         $missing = $pdo->query(
             "SELECT id FROM devices WHERE api_key IS NULL OR api_key = ''"

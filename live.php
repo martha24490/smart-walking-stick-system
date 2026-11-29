@@ -39,9 +39,11 @@ $pending = (int)$pdo->query(
 
 $latest = $pdo->query(
     "SELECT alerts.id, alerts.alert_type, alerts.severity, alerts.message,
-            devices.device_code
+            devices.device_code, users.full_name, users.emergency_contact,
+            users.emergency_relationship, users.emergency_phone
      FROM alerts
      LEFT JOIN devices ON alerts.device_id = devices.id
+     LEFT JOIN users ON devices.user_id = users.id
      ORDER BY alerts.id DESC
      LIMIT 1"
 )->fetch() ?: null;

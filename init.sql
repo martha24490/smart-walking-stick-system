@@ -11,6 +11,8 @@ CREATE TABLE IF NOT EXISTS users (
     full_name VARCHAR(100) NOT NULL,
     phone VARCHAR(20),
     emergency_contact VARCHAR(100),
+    emergency_phone VARCHAR(20) NULL,
+    emergency_relationship VARCHAR(50) NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -45,8 +47,8 @@ INSERT INTO admins (username, password)
 VALUES ('admin', 'admin123')
 ON DUPLICATE KEY UPDATE username = username;
 
-INSERT INTO users (full_name, phone, emergency_contact)
-SELECT 'Demo User', '0700000000', 'Emergency Contact'
+INSERT INTO users (full_name, phone, emergency_contact, emergency_relationship, emergency_phone)
+SELECT 'Demo User', '0700000000', 'Demo Contact', 'Family', '0700000001'
 WHERE NOT EXISTS (
     SELECT 1 FROM users WHERE full_name = 'Demo User'
 );

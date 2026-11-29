@@ -40,17 +40,49 @@
         }
     }
 
+    function link(text, href) {
+        const a = document.createElement("a");
+        a.textContent = text;
+        a.href = href;
+        return a;
+    }
+
     function showBanner(alert) {
         let banner = document.getElementById("live-banner");
         if (!banner) {
-            banner = document.createElement("a");
+            banner = document.createElement("div");
             banner.id = "live-banner";
-            banner.href = "alerts.php";
             document.body.appendChild(banner);
         }
         banner.className = "live-banner " + (alert.severity === "Urgent" ? "urgent" : "warning");
-        banner.textContent = "New alert: " + alert.alert_type + " from " +
-            (alert.device_code || "unknown device") + " - click to view";
+        banner.replaceChildren();
+
+        const title = document.createElement("div");
+        title.textContent = "New alert: " + alert.alert_type + " - " +
+            (alert.full_name || "unassigned") + " (" + (alert.device_code || "unknown stick") + ")";
+        banner.appendChild(title);
+
+        const actions = document.createElement("div");
+        actions.className = "live-banner-actions";
+
+        const phone = (alert.emergency_phone || "").replace(/[^\d+]/g, "");
+        if (phone) {
+            let who = alert.emergency_contact || "emergency contact";
+            if (alert.emergency_relationship) who += " (" + alert.emergency_relationship + ")";
+            actions.appendChild(link("Call " + who + ": " + alert.emergency_phone, "tel:" + phone));
+        } else {
+            const none = document.createElement("span");
+            none.textContent = "No emergency contact number saved";
+            actions.appendChild(none);
+        }
+        actions.appendChild(link("View alerts", "alerts.php"));
+
+        const close = document.createElement("button");
+        close.textContent = "Dismiss";
+        close.onclick = function () { banner.style.display = "none"; };
+        actions.appendChild(close);
+
+        banner.appendChild(actions);
         banner.style.display = "block";
     }
 

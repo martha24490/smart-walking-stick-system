@@ -234,3 +234,105 @@ th {
 .table-scroll {
     overflow-x: auto;
 }
+
+/* Emergency contacts on alerts */
+
+.missing {
+    color: #b91c1c;
+    font-weight: bold;
+}
+
+.alert-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 16px;
+}
+
+.alert-card {
+    background: white;
+    border-radius: 10px;
+    padding: 18px;
+    border-left: 6px solid #d97706;
+    box-shadow: 0 2px 8px #00000010;
+}
+
+.alert-card.urgent {
+    border-left-color: #dc2626;
+}
+
+.alert-card-head {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 18px;
+}
+
+.alert-card-head span {
+    font-size: 13px;
+    color: #64748b;
+}
+
+.alert-card-people {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin: 12px 0;
+}
+
+.alert-card-people h4 {
+    margin: 0 0 4px;
+    color: #64748b;
+    font-size: 13px;
+    text-transform: uppercase;
+}
+
+.alert-card-people p {
+    margin: 0 0 8px;
+}
+
+.contact-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.contact-actions a {
+    color: white;
+    text-decoration: none;
+    padding: 7px 12px;
+    border-radius: 5px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.btn-call { background: #16a34a; }
+.btn-sms  { background: #2563eb; }
+.btn-wa   { background: #059669; }
+
+.live-banner-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+    align-items: center;
+}
+
+.live-banner-actions a {
+    color: white;
+    background: #00000030;
+    padding: 6px 10px;
+    border-radius: 5px;
+    text-decoration: none;
+}
+
+.live-banner-actions button {
+    background: #00000030;
+    padding: 6px 10px;
+}
+
+@media screen and (max-width: 600px) {
+    .alert-card-people {
+        grid-template-columns: 1fr;
+    }
+}
