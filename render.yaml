@@ -5,15 +5,4 @@ services:
     plan: free
     repo: https://github.com/martha24490/smart-walking-stick-system.git
     branch: master
-    healthCheckPath: /test.html
-    envVars:
-      - key: DB_HOST
-        value: sql.freedb.tech
-      - key: DB_PORT
-        value: "3306"
-      - key: DB_NAME
-        sync: false
-      - key: DB_USER
-        sync: false
-      - key: DB_PASS
-        sync: false
+    healthCheckPath: /

@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Walking Stick</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f4f8; color: #1f2937; margin: 0; padding: 16px; }
+    .container { max-width: 920px; margin: auto; background: white; border-radius: 14px; padding: 24px; box-shadow: 0 6px 20px rgba(0,0,0,0.1); }
+    h1 { text-align: center; color: #1a365d; margin: 0 0 4px; }
+    h3 { margin: 0 0 12px; color: #1a365d; }
+    .subtitle { text-align: center; color: #4a5568; margin-bottom: 18px; font-size: 0.95rem; }
+    .status { text-align: center; font-weight: 700; font-size: 1.05rem; padding: 10px; border-radius: 8px; }
+    .status.off { background: #e2e8f0; color: #475569; }
+    .status.on  { background: #c6f6d5; color: #276749; }
+    .status.busy { background: #fefcbf; color: #744210; }
+    .status.error { background: #fed7d7; color: #9b2c2c; }
+    .power-row { display: flex; justify-content: center; margin-top: 12px; }
+    .section { margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 20px; }
+    input[type=range] { width: 100%; }
+    .hint { color: #718096; font-size: 0.85rem; margin: 8px 0 0; }
+    .sensors { display: flex; flex-wrap: wrap; gap: 12px; }
+    .sensor { flex: 1 1 200px; text-align: center; padding: 16px 12px; border-radius: 12px; color: white; }
+    .sensor .name { font-weight: 700; letter-spacing: 1px; }
+    .sensor .value { font-size: 1.7rem; font-weight: 700; margin: 4px 0 8px; }
+    .sensor.near { outline: 4px solid #f6e05e; }
+    .sensor .cam-label { margin-top: 8px; font-size: 0.85rem; font-weight: 600; }
+    .sensor select { margin-left: 4px; padding: 3px; border-radius: 6px; border: none; font-size: 0.85rem; }
+    .front { background: #38a169; }
+    .left  { background: #3182ce; }
+    .right { background: #e53e3e; }
+    .overall { text-align: center; font-weight: 700; font-size: 1.1rem; margin: 14px 0; }
+    .buttons { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+    button { padding: 11px 18px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.95rem; color: white; background: #3182ce; transition: 0.2s; }
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .demo-btn { background: #ed8936; }
+    .clear-btn, .on-btn { background: #38a169; }
+    .off-btn { background: #718096; }
+    .walk-btn.active { background: #805ad5; }
+    .sos-btn { background: #e53e3e; font-size: 1.15rem; padding: 16px; flex: 1 1 240px; }
+    .fall-btn { background: #c05621; font-size: 1.15rem; padding: 16px; flex: 1 1 240px; }
+    .stop-btn { background: #2d3748; font-size: 1.15rem; padding: 16px; flex: 1 1 100%; }
+    .power-btn { font-size: 1.1rem; padding: 14px 40px; }
+    .ear-btn { background: #6b46c1; }
+    .cam-btn { background: #2b6cb0; }
+    .bar { height: 14px; background: #e2e8f0; border-radius: 8px; margin: 6px 0 14px; overflow: hidden; }
+    .fill { height: 100%; border-radius: 8px; transition: width 0.3s; }
+    .motor { background: #3182ce; }
+    .battery { background: #38a169; }
+    .battery.low { background: #e53e3e; }
+    .said { margin-top: 10px; padding: 12px; border-radius: 8px; background: #faf5ff; color: #553c9a; font-weight: 600; min-height: 44px; }
+    .cam-view { position: relative; margin-top: 12px; display: none; background: #000; border-radius: 10px; overflow: hidden; }
+    .cam-view video, .cam-view canvas { width: 100%; display: block; }
+    .cam-view canvas { position: absolute; top: 0; left: 0; height: 100%; }
+    .cam-seen { margin-top: 8px; font-weight: 600; color: #2a4365; }
+    .buzzer { text-align: center; font-weight: 700; font-size: 1.2rem; padding: 14px; border-radius: 10px; background: #e2e8f0; color: #475569; }
+    .buzzer.alarm { background: #e53e3e; color: white; animation: flash 0.6s infinite alternate; }
+    @keyframes flash { from { opacity: 1; } to { opacity: 0.55; } }
+    .log { list-style: none; padding: 0; margin: 0; font-family: Consolas, monospace; font-size: 0.85rem; max-height: 220px; overflow-y: auto; }
+    .log li { padding: 6px 8px; border-bottom: 1px solid #edf2f7; }
+    .log li.alert { color: #c53030; font-weight: 700; }
+    .log li.voice { color: #553c9a; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Smart Walking Stick</h1>
+    <div class="subtitle">A virtual smart walking stick: obstacle sensors, a camera that recognises obstacles, vibration, sound or voice feedback through an earpiece, battery, and an SOS / fall buzzer</div>
+    <div class="status off" id="powerStatus">Stick is powered off</div>
+    <div class="power-row">
+      <button class="on-btn power-btn" id="powerBtn" onclick="togglePower()">Power On</button>
+    </div>
+
+    <!-- Sensors -->
+    <div class="section">
+      <h3>Obstacle Sensors</h3>
+      <div class="sensors">
+        <div class="sensor front" id="frontBox">
+          <div class="name">FRONT</div>
+          <div class="value"><span id="frontVal">200</span> cm</div>
+          <input type="range" min="5" max="400" value="200" id="frontRange" oninput="setSensor('front', this.value)">
+          <div class="cam-label">Camera sees:<select id="frontObj" onchange="setObject('front', this.value)"></select></div>
+        </div>
+        <div class="sensor left" id="leftBox">
+          <div class="name">LEFT</div>
+          <div class="value"><span id="leftVal">200</span> cm</div>
+          <input type="range" min="5" max="400" value="200" id="leftRange" oninput="setSensor('left', this.value)">
+          <div class="cam-label">Camera sees:<select id="leftObj" onchange="setObject('left', this.value)"></select></div>
+        </div>
+        <div class="sensor right" id="rightBox">
+          <div class="name">RIGHT</div>
+          <div class="value"><span id="rightVal">200</span> cm</div>
+          <input type="range" min="5" max="400" value="200" id="rightRange" oninput="setSensor('right', this.value)">
+          <div class="cam-label">Camera sees:<select id="rightObj" onchange="setObject('right', this.value)"></select></div>
+        </div>
+      </div>
+      <div class="overall" id="overallStatus">Overall Status: STICK OFF</div>
+
+      <div class="buttons">
+        <button class="demo-btn" onclick="simulate('random')">Random Obstacle</button>
+        <button class="demo-btn" onclick="simulate('front')">Front Obstacle</button>
+        <button class="demo-btn" onclick="simulate('left')">Left Obstacle</button>
+        <button class="demo-btn" onclick="simulate('right')">Right Obstacle</button>
+        <button class="clear-btn" onclick="simulate('clear')">Clear Path</button>
+        <button class="walk-btn demo-btn" id="walkBtn" onclick="toggleWalk()">Auto Walk: Off</button>
+      </div>
+      <p class="hint">Front obstacle closer than 50 cm: both motors vibrate strongly. Left or right obstacle closer than 60 cm: that side's motor vibrates. Without an earpiece the stick beeps: fast high beeps (front), a steady middle tone (left), slow low beeps (right).</p>
+    </div>
+
+    <!-- Camera -->
+    <div class="section">
+      <h3>Camera: Obstacle Recognition</h3>
+      <div class="status off" id="camStatus">Camera off: choose what the camera sees in each sensor box above</div>
+      <div class="buttons">
+        <button class="cam-btn" id="camBtn" onclick="toggleCamera()">Start Camera</button>
+      </div>
+      <div class="cam-view" id="camView">
+        <video id="camVideo" autoplay muted playsinline></video>
+        <canvas id="camCanvas"></canvas>
+      </div>
+      <div class="cam-seen" id="camSeen"></div>
+      <p class="hint">The camera recognises everyday obstacles such as people, cars, motorcycles, bicycles, chairs, benches and dogs (COCO-SSD model, TensorFlow.js). Objects in the left, middle and right thirds of the picture are matched to the left, front and right sensors, and an object that fills a large part of the picture counts as close. The first start downloads the model, so it needs internet; the browser will ask for permission to use the camera.</p>
+    </div>
+
+    <!-- Earpiece -->
+    <div class="section">
+      <h3>Earpiece: Voice Guidance</h3>
+      <div class="status off" id="earStatus">Earpiece not connected: the stick uses beeps</div>
+      <div class="buttons">
+        <button class="ear-btn" id="earBtn" onclick="toggleEarpiece()">Connect Earpiece</button>
+      </div>
+      <div class="said" id="said">The earpiece is silent.</div>
+      <p class="hint">When an earpiece is connected, a voice replaces the beeps and says what the stick has detected, for example "Person ahead, 35 centimetres" or "Chair on your left, 40 centimetres". On the real stick the earpiece connects by Bluetooth; here the voice plays through this device's speakers or any earphones connected to it.</p>
+    </div>
+
+    <!-- Vibration -->
+    <div class="section">
+      <h3>Vibration Motors</h3>
+      Left Motor: <span id="leftMotorPct">0%</span>
+      <div class="bar"><div class="fill motor" id="leftMotorBar" style="width:0%"></div></div>
+      Right Motor: <span id="rightMotorPct">0%</span>
+      <div class="bar"><div class="fill motor" id="rightMotorBar" style="width:0%"></div></div>
+    </div>
+
+    <!-- Battery -->
+    <div class="section">
+      <h3>Battery</h3>
+      Battery Level: <span id="batteryPct">86%</span>
+      <div class="bar"><div class="fill battery" id="batteryBar" style="width:86%"></div></div>
+      <input type="range" min="0" max="100" value="86" id="batteryRange" oninput="setBattery(this.value)">
+      <div class="buttons">
+        <button class="clear-btn" onclick="setBattery(100)">Charge to 100%</button>
+        <button class="demo-btn" onclick="setBattery(15)">Set Low (15%)</button>
+      </div>
+      <p class="hint">While powered on, the battery drains 1% every 15 seconds. Below 20% the stick gives a low-battery warning (a beep, or a spoken warning in the earpiece); at 0% it switches itself off.</p>
+    </div>
+
+    <!-- Emergency buzzer -->
+    <div class="section">
+      <h3>Emergency Buzzer</h3>
+      <div class="buzzer" id="buzzerStatus">Buzzer: silent</div>
+      <div class="buttons">
+        <button class="sos-btn" onclick="startAlarm('SOS button pressed')">Press SOS Button</button>
+        <button class="fall-btn" onclick="startAlarm('Fall detected')">Simulate Fall</button>
+        <button class="stop-btn" id="stopBtn" onclick="stopAlarm()" disabled>Stop Alarm (press SOS again)</button>
+      </div>
+      <p class="hint">SOS or a fall sounds a loud alarm on the stick to call the attention of people nearby. The alarm keeps sounding until the SOS button is pressed again. The stick must be powered on.</p>
+    </div>
+
+    <!-- Log -->
+    <div class="section">
+      <h3>Activity Log</h3>
+      <ul class="log" id="log"></ul>
+    </div>
+  </div>
+
+  <script>
+    // Same thresholds as firmware/smart_stick/smart_stick.ino
+    const FRONT_LIMIT_CM = 50;
+    const SIDE_LIMIT_CM = 60;
+    const LOW_BATTERY = 20;
+    const LOW_BATTERY_RESET = 30;
+    const DRAIN_EVERY_MS = 15000;
+
+    // Camera: an object whose box is taller than this share of the picture counts as close.
+    const CAMERA_CLOSE_RATIO = 0.45;
+    const CAMERA_MIN_SCORE = 0.5;
+    const TFJS_URL = 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js';
+    const COCO_URL = 'https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js';
+
+    // Objects that can be chosen while the camera is off ('' = not recognised).
+    const SIM_OBJECTS = ['person', 'car', 'motorcycle', 'bicycle', 'dog', 'chair', 'bench', 'pole', 'wall', 'tree', 'stairs', 'pothole'];
+    const SIDES = ['front', 'left', 'right'];
+    const DIRECTION = { front: 'ahead', left: 'on your left', right: 'on your right' };
+
+    const state = { front: 200, left: 200, right: 200, battery: 86 };
+    const chosen = { front: '', left: '', right: '' };          // picked in the sensor boxes
+    const camSeen = { front: '', left: '', right: '' };         // recognised by the real camera
+    const camClose = { front: false, left: false, right: false };
+    let powered = false, earpiece = false, cameraOn = false;
+    let drainTimer = null, walkTimer = null, alarmTimer = null;
+    let lastKey = null;
+    let lastSaid = { key: null, at: 0 };
+    let lowWarned = false;
+    let model = null, stream = null;
+
+    // ========== SOUND AND VOICE ==========
+    let audioCtx = null;
+    function playTone(freq, duration = 0.25, delay = 0, volume = 0.15) {
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const t = audioCtx.currentTime + delay;
+        osc.type = 'square';
+        osc.frequency.value = freq;
+        gain.gain.value = volume;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        gain.gain.exponentialRampToValueAtTime(0.01, t + duration);
+        osc.stop(t + duration);
+      } catch (e) {}
+    }
+
+    function playObstacleSound(side) {
+      if (side === 'front') {          // high, fast, urgent beeps
+        playTone(2000, 0.12); playTone(2000, 0.12, 0.15); playTone(2000, 0.12, 0.3);
+      } else if (side === 'left') {    // medium steady tone
+        playTone(1200, 0.4);
+      } else if (side === 'right') {   // low, slower beeps
+        playTone(600, 0.15); playTone(600, 0.15, 0.28);
+      }
+    }
+
+    // Speak in the earpiece. The newest message replaces one still being spoken.
+    function speak(text) {
+      document.getElementById('said').textContent = 'Earpiece: "' + text + '"';
+      log('Voice: ' + text, 'voice');
+      if (!('speechSynthesis' in window)) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-GB';
+      u.rate = 1.05;
+      speechSynthesis.speak(u);
+    }
+
+    // ========== LOG ==========
+    function log(text, cls) {
+      const li = document.createElement('li');
+      li.textContent = new Date().toLocaleTimeString() + '  ' + text;
+      if (cls) li.className = cls;
+      const list = document.getElementById('log');
+      list.prepend(li);
+      while (list.children.length > 40) list.lastChild.remove();
+    }
+
+    function setStatus(id, text, cls) {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.className = 'status ' + cls;
+    }
+
+    // ========== OBSTACLE LOGIC (same rules as the ESP32 code) ==========
+    function objectOn(side) { return cameraOn ? camSeen[side] : chosen[side]; }
+    function nice(name) { return name ? name.charAt(0).toUpperCase() + name.slice(1) : 'Obstacle'; }
+    function sonarNear(side) { return state[side] < (side === 'front' ? FRONT_LIMIT_CM : SIDE_LIMIT_CM); }
+    function isNear(side) { return powered && (sonarNear(side) || (cameraOn && camClose[side])); }
+
+    // "Person ahead, 35 centimetres" / "Chair on your left, very close"
+    function describe(side) {
+      const where = sonarNear(side) ? state[side] + ' centimetres' : 'very close';
+      return nice(objectOn(side)) + ' ' + DIRECTION[side] + ', ' + where;
+    }
+
+    function updateUI() {
+      SIDES.forEach(s => {
+        document.getElementById(s + 'Val').textContent = state[s];
+        document.getElementById(s + 'Range').value = state[s];
+        document.getElementById(s + 'Box').classList.toggle('near', isNear(s));
+        const sel = document.getElementById(s + 'Obj');
+        sel.disabled = cameraOn;
+        sel.value = SIM_OBJECTS.includes(objectOn(s)) ? objectOn(s) : '';
+        if (cameraOn && objectOn(s) && !SIM_OBJECTS.includes(objectOn(s))) {
+          sel.options[0].textContent = objectOn(s);
+        } else {
+          sel.options[0].textContent = 'nothing / unknown';
+        }
+      });
+
+      const side = SIDES.find(isNear) || null;
+      let status = powered ? 'PATH CLEAR' : 'STICK OFF';
+      if (side) {
+        status = side.toUpperCase() + ' OBSTACLE';
+        if (objectOn(side)) status += ': ' + objectOn(side).toUpperCase();
+      }
+      document.getElementById('overallStatus').textContent = 'Overall Status: ' + status;
+
+      // Give feedback when a new obstacle (or a newly recognised object) appears.
+      // The same message is not repeated within 4 seconds (the camera can flicker between frames).
+      const key = side ? side + '|' + objectOn(side) : null;
+      const fresh = k => k !== lastSaid.key || Date.now() - lastSaid.at > 4000;
+      if (key && key !== lastKey && fresh(key)) {
+        const text = describe(side);
+        if (alarmTimer) log(text);                  // the alarm is louder; just record it
+        else if (earpiece) speak(text);
+        else { playObstacleSound(side); log(text); }
+        lastSaid = { key, at: Date.now() };
+      } else if (!key && lastKey && powered && earpiece && !alarmTimer && fresh('clear')) {
+        speak('Path clear');
+        lastSaid = { key: 'clear', at: Date.now() };
+      }
+      lastKey = key;
+
+      let leftPct = 0, rightPct = 0;
+      if (isNear('front')) { leftPct = rightPct = 80; }
+      else {
+        if (isNear('left')) leftPct = 70;
+        if (isNear('right')) rightPct = 70;
+      }
+      document.getElementById('leftMotorPct').textContent = leftPct + '%';
+      document.getElementById('rightMotorPct').textContent = rightPct + '%';
+      document.getElementById('leftMotorBar').style.width = leftPct + '%';
+      document.getElementById('rightMotorBar').style.width = rightPct + '%';
+
+      document.getElementById('batteryPct').textContent = state.battery + '%';
+      document.getElementById('batteryRange').value = state.battery;
+      const bar = document.getElementById('batteryBar');
+      bar.style.width = state.battery + '%';
+      bar.classList.toggle('low', state.battery < LOW_BATTERY);
+    }
+
+    function setSensor(side, value) {
+      state[side] = parseInt(value, 10);
+      updateUI();
+    }
+
+    function setObject(side, value) {
+      chosen[side] = value;
+      updateUI();
+    }
+
+    function setBattery(value) {
+      state.battery = Math.max(0, Math.min(100, parseInt(value, 10)));
+      checkBattery();
+      updateUI();
+    }
+
+    // Warn once when the battery drops below 20%; re-arm after charging to 30% or more.
+    function checkBattery() {
+      if (state.battery >= LOW_BATTERY_RESET) lowWarned = false;
+      if (!powered) return;
+      if (state.battery === 0) {
+        if (earpiece) speak('Battery empty. Switching off.');
+        log('Battery empty: stick switched off', 'alert');
+        powerOff();
+        return;
+      }
+      if (state.battery < LOW_BATTERY && !lowWarned) {
+        lowWarned = true;
+        log('Low battery warning (' + state.battery + '%): please charge the stick', 'alert');
+        if (earpiece) speak('Battery low, ' + state.battery + ' percent. Please charge the stick.');
+        else { playTone(900, 0.15); playTone(900, 0.15, 0.25); }
+      }
+    }
+
+    function simulate(type) {
+      const r = () => Math.floor(Math.random() * 180) + 25;
+      const pick = () => SIM_OBJECTS[Math.floor(Math.random() * SIM_OBJECTS.length)];
+      if (type === 'random') Object.assign(state, { front: r(), left: r(), right: r() });
+      if (type === 'front')  Object.assign(state, { front: 35,  left: 180, right: 190 });
+      if (type === 'left')   Object.assign(state, { front: 180, left: 40,  right: 190 });
+      if (type === 'right')  Object.assign(state, { front: 180, left: 190, right: 38 });
+      if (type === 'clear')  Object.assign(state, { front: 220, left: 220, right: 220 });
+      // With the camera off, pretend the camera recognised something at each near sensor.
+      SIDES.forEach(s => { chosen[s] = sonarNear(s) ? pick() : ''; });
+      updateUI();
+    }
+
+    // Auto walk: distances drift up and down like walking past things.
+    function toggleWalk() {
+      const btn = document.getElementById('walkBtn');
+      if (walkTimer) {
+        clearInterval(walkTimer);
+        walkTimer = null;
+        btn.textContent = 'Auto Walk: Off';
+        btn.classList.remove('active');
+        return;
+      }
+      btn.textContent = 'Auto Walk: On';
+      btn.classList.add('active');
+      walkTimer = setInterval(() => {
+        SIDES.forEach(s => {
+          const step = Math.floor(Math.random() * 61) - 30;
+          state[s] = Math.max(20, Math.min(300, state[s] + step));
+        });
+        updateUI();
+      }, 800);
+    }
+
+    // ========== EARPIECE ==========
+    function toggleEarpiece() {
+      earpiece = !earpiece;
+      const btn = document.getElementById('earBtn');
+      if (earpiece) {
+        btn.textContent = 'Disconnect Earpiece';
+        setStatus('earStatus', 'Earpiece connected: voice guidance on', 'on');
+        speak('Earpiece connected. Voice guidance is on.');
+        const side = SIDES.find(isNear);
+        if (side && !alarmTimer) setTimeout(() => speak(describe(side)), 2500);
+      } else {
+        btn.textContent = 'Connect Earpiece';
+        setStatus('earStatus', 'Earpiece not connected: the stick uses beeps', 'off');
+        if ('speechSynthesis' in window) speechSynthesis.cancel();
+        document.getElementById('said').textContent = 'The earpiece is silent.';
+        log('Earpiece disconnected: back to beeps');
+      }
+    }
+
+    // ========== CAMERA ==========
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = () => reject(new Error('could not download ' + src));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function startCamera() {
+      const btn = document.getElementById('camBtn');
+      btn.disabled = true;
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('this browser cannot use the camera here (open the page over https)');
+        }
+        setStatus('camStatus', 'Starting camera...', 'busy');
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        const video = document.getElementById('camVideo');
+        video.srcObject = stream;
+        await video.play();
+        document.getElementById('camView').style.display = 'block';
+
+        if (!model) {
+          setStatus('camStatus', 'Loading the recognition model (first time only)...', 'busy');
+          if (!window.cocoSsd) {
+            await loadScript(TFJS_URL);
+            await loadScript(COCO_URL);
+          }
+          model = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
+        }
+        cameraOn = true;
+        btn.textContent = 'Stop Camera';
+        setStatus('camStatus', 'Camera on: recognising obstacles', 'on');
+        log('Camera started');
+        if (earpiece) speak('Camera on.');
+        detectLoop();
+      } catch (e) {
+        stopCamera(true);
+        setStatus('camStatus', 'Camera could not start: ' + (e.message || e.name), 'error');
+        log('Camera error: ' + (e.message || e.name), 'alert');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function stopCamera(quiet) {
+      cameraOn = false;
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      stream = null;
+      document.getElementById('camView').style.display = 'none';
+      document.getElementById('camSeen').textContent = '';
+      document.getElementById('camBtn').textContent = 'Start Camera';
+      SIDES.forEach(s => { camSeen[s] = ''; camClose[s] = false; });
+      if (!quiet) {
+        setStatus('camStatus', 'Camera off: choose what the camera sees in each sensor box above', 'off');
+        log('Camera stopped');
+      }
+      updateUI();
+    }
+
+    function toggleCamera() {
+      cameraOn ? stopCamera() : startCamera();
+    }
+
+    async function detectLoop() {
+      if (!cameraOn) return;
+      const video = document.getElementById('camVideo');
+      try {
+        const found = await model.detect(video, 10, CAMERA_MIN_SCORE);
+        if (!cameraOn) return;
+        showDetections(video, found);
+      } catch (e) {}
+      setTimeout(detectLoop, 250);
+    }
+
+    function showDetections(video, found) {
+      const w = video.videoWidth, h = video.videoHeight;
+      const canvas = document.getElementById('camCanvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+      ctx.setLineDash([8, 8]);
+      ctx.beginPath();
+      ctx.moveTo(w / 3, 0); ctx.lineTo(w / 3, h);
+      ctx.moveTo(2 * w / 3, 0); ctx.lineTo(2 * w / 3, h);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Keep the biggest object in each third of the picture.
+      const best = { front: null, left: null, right: null };
+      found.forEach(p => {
+        const [x, y, bw, bh] = p.bbox;
+        const cx = x + bw / 2;
+        const side = cx < w / 3 ? 'left' : cx > 2 * w / 3 ? 'right' : 'front';
+        if (!best[side] || bw * bh > best[side].bbox[2] * best[side].bbox[3]) best[side] = p;
+
+        const close = bh / h > CAMERA_CLOSE_RATIO;
+        ctx.strokeStyle = close ? '#f56565' : '#48bb78';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x, y, bw, bh);
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.font = 'bold 16px Segoe UI, Arial';
+        const label = p.class + ' ' + Math.round(p.score * 100) + '%';
+        ctx.fillRect(x, Math.max(0, y - 22), ctx.measureText(label).width + 10, 22);
+        ctx.fillStyle = 'white';
+        ctx.fillText(label, x + 5, Math.max(16, y - 6));
+      });
+
+      const seen = [];
+      SIDES.forEach(s => {
+        const p = best[s];
+        camSeen[s] = p ? p.class : '';
+        camClose[s] = !!p && p.bbox[3] / h > CAMERA_CLOSE_RATIO;
+        if (p) seen.push(p.class + ' (' + s + (camClose[s] ? ', close' : '') + ')');
+      });
+      document.getElementById('camSeen').textContent = seen.length ? 'Camera sees: ' + seen.join(', ') : 'Camera sees: nothing it recognises';
+      updateUI();
+    }
+
+    // ========== EMERGENCY BUZZER ==========
+    function sirenCycle() {
+      playTone(1800, 0.3, 0, 0.25);
+      playTone(1400, 0.3, 0.35, 0.25);
+    }
+
+    function startAlarm(reason) {
+      if (!powered) {
+        alert('Power on the stick first.');
+        return;
+      }
+      log(reason + ': alarm sounding', 'alert');
+      const box = document.getElementById('buzzerStatus');
+      box.textContent = 'BUZZER ON: ' + reason.toUpperCase();
+      box.className = 'buzzer alarm';
+      document.getElementById('stopBtn').disabled = false;
+      if (earpiece) speak(reason + '. Alarm on. Press the SOS button again to stop it.');
+      if (!alarmTimer) {
+        sirenCycle();
+        alarmTimer = setInterval(sirenCycle, 700);
+      }
+    }
+
+    function stopAlarm(silent) {
+      if (!alarmTimer) return;
+      clearInterval(alarmTimer);
+      alarmTimer = null;
+      document.getElementById('buzzerStatus').textContent = 'Buzzer: silent';
+      document.getElementById('buzzerStatus').className = 'buzzer';
+      document.getElementById('stopBtn').disabled = true;
+      if (!silent) {
+        log('Alarm stopped');
+        if (earpiece) speak('Alarm stopped.');
+      }
+    }
+
+    // ========== POWER ==========
+    function powerOn() {
+      if (state.battery === 0) {
+        alert('The battery is empty. Charge the stick first.');
+        return;
+      }
+      powered = true;
+      document.getElementById('powerBtn').textContent = 'Power Off';
+      document.getElementById('powerBtn').className = 'off-btn power-btn';
+      setStatus('powerStatus', 'Stick is ON: sensing obstacles', 'on');
+      log('Stick powered on');
+      if (earpiece) speak('Smart stick on.');
+      else { playTone(880, 0.15); playTone(1320, 0.2, 0.18); }
+      drainTimer = setInterval(() => {
+        if (state.battery > 0) setBattery(state.battery - 1);
+      }, DRAIN_EVERY_MS);
+      lastKey = null;
+      checkBattery();
+      updateUI();
+    }
+
+    function powerOff() {
+      powered = false;
+      clearInterval(drainTimer);
+      stopAlarm(true);
+      document.getElementById('powerBtn').textContent = 'Power On';
+      document.getElementById('powerBtn').className = 'on-btn power-btn';
+      setStatus('powerStatus', 'Stick is powered off', 'off');
+      log('Stick powered off');
+      updateUI();
+    }
+
+    function togglePower() {
+      powered ? powerOff() : powerOn();
+    }
+
+    window.onload = () => {
+      SIDES.forEach(s => {
+        const sel = document.getElementById(s + 'Obj');
+        sel.add(new Option('nothing / unknown', ''));
+        SIM_OBJECTS.forEach(o => sel.add(new Option(o, o)));
+      });
+      updateUI();
+    };
+  </script>
+</body>
+</html>
